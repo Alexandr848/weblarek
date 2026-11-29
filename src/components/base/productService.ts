@@ -1,5 +1,5 @@
-import {IApi} from '../types';
-import {ProductResponse, OrderRequest, OrderResponse} from '../types';
+import {IApi} from '../../types';
+import {ProductResponse, OrderRequest, OrderResponse} from '../../types';
 
 export class ProductService {
     private api: IApi;
@@ -9,10 +9,10 @@ export class ProductService {
     }
 
     async getProducts(): Promise<ProductResponse> {
-        return this.api.get<ProductResponse>('/products/');
+        return this.api.get<ProductResponse>('/product/');
     }
 
     async createOrder(orderData: OrderRequest): Promise<OrderResponse> {
-        return this.api.post<OrderResponse>('/order/', orderData);
+        return this.api.post<OrderResponse>('/order', orderData);
     }
 }

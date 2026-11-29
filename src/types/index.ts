@@ -1,5 +1,5 @@
 export type ApiPostMethods = 'POST' | 'PUT' | 'DELETE';
-export type TPayment = 'cash' | 'card';
+export type TPayment = 'cash' | 'card' | null;
 
 export interface IApi {
     get<T extends object>(uri: string): Promise<T>;
@@ -27,12 +27,19 @@ export interface ProductResponse {
 }
 
 export interface OrderRequest { 
-    customer: IBuyer; 
-    products: IProduct[]; 
-    totalAmount: number; 
+    payment: TPayment;
+    email: string;
+    phone: string;
+    address: string;
+    total: number;
+    items: string[]
 }
 
 export interface OrderResponse { 
-    orderId: string; 
-    status: 'success' | 'error'; 
-    amount: number; }
+    id: string; 
+    total: number }
+
+export interface ValidationData {
+    isValid: boolean;
+    errors: Partial<Record<keyof IBuyer, string>>;
+}

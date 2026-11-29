@@ -1,4 +1,4 @@
-import {IProduct} from '../types';
+import {IProduct} from '../../types';
 
 export class Basket {
     private selectedProducts: IProduct[] = [];
@@ -11,8 +11,8 @@ export class Basket {
         this.selectedProducts.push(product);
     }
 
-    delProductInArrBasket(): void {
-        this.selectedProducts.pop();
+    delProductInArrBasket(id: string): void {
+        this.selectedProducts = this.selectedProducts.filter(product => product.id !== id);
     }
 
     clearBasket(): void {

@@ -1,112 +1,121 @@
 import './scss/styles.scss';
-import { ProductCatalog } from './models/productCatalog';
-import { Customer } from './models/customer';
-import { Basket } from './models/basket';
-import { apiProducts, apiProd} from './utils/data';
-import { ProductService } from './models/productService';
-import { TPayment } from './types';
+import { ProductCatalog } from './components/base/productCatalog';
+import { Customer } from './components/base/customer';
+import { Basket } from './components/base/basket';
+import { apiProducts } from './utils/data';
+import { ProductService } from './components/base/productService';
+import { OrderRequest } from './types';
+import {Api} from './components/base/Api'
+import { API_URL } from './utils/constants';
 
-const ProductModel = new ProductCatalog();
+const productModel = new ProductCatalog();
 
-ProductModel.saveArrProducts(apiProducts.items);
+productModel.saveArrProducts(apiProducts.items);
 
 console.log("Вывод всех продуктов из ProductModel:");
-console.log(ProductModel.getArrProducts());
+console.log(productModel.getArrProducts());
 console.log("Вывод продукта по ID из ProductModel:");
 const productIdToFind = "854cef69-976d-4c2a-a18c-2aa45046c390";
-console.log(ProductModel.getProductById(productIdToFind));
+console.log(productModel.getProductById(productIdToFind));
 
-const foundProduct = ProductModel.getProductById(productIdToFind);
+const foundProduct = productModel.getProductById(productIdToFind);
 console.log("Сохранение продукта для детального просмотра в ProductModel:");
 if (foundProduct) {
-    ProductModel.saveProductForDetailed(foundProduct);
+    productModel.saveProductForDetailed(foundProduct);
 } else {
     console.log("Продукт с указанным ID не найден.");
 }
 
 console.log("Вывод продукта для детального просмотра из ProductModel:");
-console.log(ProductModel.getProductForDetailed());
+console.log(productModel.getProductForDetailed());
 
-const CustomerModel = new Customer();
+const customerModel = new Customer();
 
-CustomerModel.saveDataInModel({
+customerModel.saveDataInModel({
     payment: 'card',
     address: '123 Main St',
     email: 'customer@example.com',
     phone: '123-456-7890'
 });
 console.log("Вывод данных клиента из CustomerModel:");
-console.log(CustomerModel. getDataCustomer());
+console.log(customerModel. getDataCustomer());
 
 console.log("Очистка данных клиента в CustomerModel.");
-CustomerModel.clearDataCustomer();
+customerModel.clearDataCustomer();
 console.log("Вывод данных клиента после очистки из CustomerModel:");
-console.log(CustomerModel.getDataCustomer());
+console.log(customerModel.getDataCustomer());
 
 console.log("Валидация данных клиента:");
-console.log(CustomerModel.validationData());
+console.log(customerModel.validationData());
 
-const BasketModel = new Basket();
+const basketModel = new Basket();
 
 if (foundProduct) {
-    BasketModel.addProductInArrBasket(foundProduct);
+    basketModel.addProductInArrBasket(foundProduct);
 } else {
     console.log("Продукт с указанным ID не найден, не удалось добавить в корзину.");
 }
 console.log("Вывод продуктов в корзине из BasketModel:");
-console.log(BasketModel.getProductsInBasket());
+console.log(basketModel.getProductsInBasket());
 
 console.log("Общая стоимость продуктов в корзине:");
-console.log(BasketModel.getPriceProducts());
+console.log(basketModel.getPriceProducts());
 
 console.log("Количество продуктов в корзине:");
-console.log(BasketModel.getColProducts());
+console.log(basketModel.getColProducts());
 
 console.log("Проверка наличия продукта в корзине по ID:");
-console.log(BasketModel.checkAvailabilityProductInBasket(productIdToFind));
+console.log(basketModel.checkAvailabilityProductInBasket(productIdToFind));
 
-BasketModel.delProductInArrBasket();
-console.log("Вывод продуктов в корзине после удаления последнего продукта из BasketModel:");
-console.log(BasketModel.getProductsInBasket());
+basketModel.delProductInArrBasket(productIdToFind);
+console.log("Вывод продуктов в корзине после удаления продукта из BasketModel:");
+console.log(basketModel.getProductsInBasket());
 
 console.log("добавление продукта в корзину из BasketModel:");
 if (foundProduct) {
-    BasketModel.addProductInArrBasket(foundProduct);
+    basketModel.addProductInArrBasket(foundProduct);
 } else {
     console.log("Продукт с указанным ID не найден, не удалось добавить в корзину.");
 }
-console.log(BasketModel.getProductsInBasket());
+console.log(basketModel.getProductsInBasket());
 
 console.log("Очистка корзины в BasketModel.");
-BasketModel.clearBasket();
+basketModel.clearBasket();
 console.log("Вывод продуктов в корзине после очистки из BasketModel:");
-console.log(BasketModel.getProductsInBasket());
+console.log(basketModel.getProductsInBasket());
 
-const productService = new ProductService(apiProd);
+async function testServer() {
+    const baseUrl = API_URL;
+    const api = new Api(baseUrl);
+    const productService = new ProductService(api)
 
-try {
-    const productsResponse = await productService.getProducts();
-    console.log("Вывод продуктов из ProductService:");
-    console.log(productsResponse);
-} catch (error) {
-    console.error("Ошибка при получении продуктов из ProductService:", error);
+    try {
+        console.log("Тест сервера");
+        console.log("запрос товаров с сервера");
+        const productResponse = await productService.getProducts();
+        console.log("Успешно");
+        productResponse.items.length;
+        productResponse.items[0];
+
+        console.log("тестовый заказ:");
+        const testOrder: OrderRequest = {
+            payment: 'card',
+            email: 'test@test.ru',
+            phone: '+79999999999',
+            address: 'Pushkina 52',
+            total: productResponse.items[0].price || 0,
+            items: [productResponse.items[0].id]
+        };
+
+        const orderResponse = await productService.createOrder(testOrder)
+        console.log("заказ создан: ", orderResponse);
+    } catch (error) {
+        console.log("ошибка работы с сервером")
+    }
+
+
 }
 
-try {
-    const orderData = {
-        customer: {
-            payment: 'card' as TPayment,
-            address: '123 Main St',
-            email: 'customer@example.com',
-            phone: '123-456-7890'
-        },
-        products: BasketModel.getProductsInBasket(),        
-        totalAmount: BasketModel.getPriceProducts()
-    };
+testServer();
 
-    const orderResponse = await productService.createOrder(orderData);
-    console.log("Вывод созданного заказа из ProductService:");
-    console.log(orderResponse);
-} catch (error) {
-    console.error("Ошибка при создании заказа из ProductService:", error);
-}
+
