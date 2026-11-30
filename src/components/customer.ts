@@ -1,4 +1,4 @@
-import { IBuyer, ValidationData } from '../../types';
+import { IBuyer, ValidationData } from '../types';
 
 export class Customer {
     private data: IBuyer = {
@@ -18,7 +18,7 @@ export class Customer {
 
     clearDataCustomer(): void {
         this.data = {
-            payment: 'card',
+            payment: null,
             address: '',
             email: '',
             phone: ''
@@ -26,7 +26,7 @@ export class Customer {
     }
 
     validationData(): ValidationData { 
-      const errors: Partial<Record<keyof IBuyer, string>> = {};
+      const errors: ValidationData['errors'] = {};
 
       // Валидация payment
       if (!this.data.payment || this.data.payment === undefined) {

@@ -1,12 +1,15 @@
 import './scss/styles.scss';
-import { ProductCatalog } from './components/base/productCatalog';
-import { Customer } from './components/base/customer';
-import { Basket } from './components/base/basket';
+import { ProductCatalog } from './components/productCatalog';
+import { Customer } from './components/customer';
+import { Basket } from './components/basket';
 import { apiProducts } from './utils/data';
-import { ProductService } from './components/base/productService';
+import { ProductService } from './components/productService';
 import { OrderRequest } from './types';
 import {Api} from './components/base/Api'
 import { API_URL } from './utils/constants';
+
+const api = new Api(API_URL);
+const productService = new ProductService(api)
 
 const productModel = new ProductCatalog();
 
@@ -84,19 +87,22 @@ basketModel.clearBasket();
 console.log("Вывод продуктов в корзине после очистки из BasketModel:");
 console.log(basketModel.getProductsInBasket());
 
-async function testServer() {
-    const baseUrl = API_URL;
-    const api = new Api(baseUrl);
-    const productService = new ProductService(api)
-
+async function testConnectionServer() {
     try {
         console.log("Тест сервера");
         console.log("запрос товаров с сервера");
         const productResponse = await productService.getProducts();
         console.log("Успешно");
-        productResponse.items.length;
-        productResponse.items[0];
+        console.log(productResponse.items.length);
+        console.log(productResponse.items[0]);
+    } catch (error) {
+        console.log("ошибка работы с сервером")
+    }
+}
 
+async function testCreateOrder() {
+    try {
+        const productResponse = await productService.getProducts();
         console.log("тестовый заказ:");
         const testOrder: OrderRequest = {
             payment: 'card',
@@ -109,13 +115,12 @@ async function testServer() {
 
         const orderResponse = await productService.createOrder(testOrder)
         console.log("заказ создан: ", orderResponse);
-    } catch (error) {
-        console.log("ошибка работы с сервером")
+    } catch (error){
+        console.log("Ошибка создания заказа")
     }
-
-
 }
 
-testServer();
+testConnectionServer();
+testCreateOrder();
 
 

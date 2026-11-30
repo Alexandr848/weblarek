@@ -1,5 +1,5 @@
-import {IApi} from '../../types';
-import {ProductResponse, OrderRequest, OrderResponse} from '../../types';
+import {IApi} from '../types';
+import {ProductResponse, OrderRequest, OrderResponse} from '../types';
 
 export class ProductService {
     private api: IApi;
