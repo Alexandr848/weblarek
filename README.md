@@ -174,18 +174,8 @@ email.
 
 ### Слой View
 
-#### Возможные события в View
-header:basket-open
-catalog:product-preview
-product:add
-product:remove
-basket:checkout
-order:payment-change
-order:address-change
-order:submit
-contacts:submit
-modal:close
-success:close
+#### События в View
+basket:open, card:select, basket:add, basket:remove, order:open, order:submit, contacts:submit, success:close, modal:close
 
 #### Класс Header
 Назначение: Кнопка открытия корзины. Счетчик товаров. Событие клика по кнопке корзины.
@@ -277,13 +267,12 @@ success:close
 #### Класс OrderView
 Назаначение: выбор способа оплаты, ввод адреса доставки
 
+Методы:
+`getFormData()` - собирает информацию с полей
+
 Поля:
 `paymentButtons: HTMLButtonElement[]` - кнопка оплаты заказа
 `addressInput: HTMLInputElement` - поле ввода адреса
-
-Методы:
-`setPayment(value: TPayment): void` - принимает способ оплаты
-`setAddress(value: string): void` - принимает адрес
 
 События:
 Изменение способа оплаты.
@@ -297,12 +286,11 @@ success:close
 `emailInput: HTMLInputElement`
 `phoneInput: HTMLInputElement`
 
-Методы:
-`setEmail(value: string): void` - принимает емаил 
-`setPhone(value: string): void` - принимает телефон
+методы:
+`getFormData()` - собирает информацию с полей
 
 Событие:
-Отправка данных заказа.
+Отправка данных заказа через FormView
 
 #### Класс SuccessView
 Назначение: отображение списанных синапсов, кнопка закрытия
@@ -312,8 +300,6 @@ success:close
 `closeButton: HTMLButtonElement`
 
 Методы:
-`setTitle(value: string): void`
-`setDescription(value: string): void`
 
 Событие:
 Закрытие окна успешного оформления.
@@ -329,7 +315,6 @@ success:close
 Методы:
 `setValid(value: boolean): void`
 `setErrors(errors: Partial<Record<keyof IBuyer, string>>): void`
-`onSubmit(callback: () => void): void`
 
 Наследование:
 `OrderView extends FormView<IOrderFormData>`
@@ -357,3 +342,9 @@ success:close
 
 Событие:
 Добавление товара в корзину
+
+### Presenter (main.ts)
+Презентер реализован в точке входа приложения, а не отдельным классом. Он создаёт общий EventEmitter, модели данных, сервис API и представления, связывает их обработчиками событий ,не отправляет события сам. Он подписывается на события View и моделей, вызывает методы моделей и решает, какое представление показать или обновить.
+
+Основной поток событий:
+View → событие действия → Presenter → модель или сервис → событие модели / результат запроса → Presenter → обновление View.

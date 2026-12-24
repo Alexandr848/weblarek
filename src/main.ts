@@ -10,10 +10,14 @@ import { ProductCardCatalog } from './components/view/cards/productCardCatalog';
 import { cloneTemplate, ensureElement } from './utils/utils';
 import { ProductCardPreview } from './components/view/cards/productCardPreview';
 import { ModalView } from './components/view/modalView';
-import type { IProduct } from './types';
+import type { IBuyer, IProduct } from './types';
 import { Basket } from './components/basket';
 import { BasketView } from './components/view/modals/basketView';
 import { ProductCardBasket } from './components/view/cards/productCardBasket';
+import { OrderView } from './components/view/forms/orderView';
+import { ContactsView } from './components/view/forms/contactsView';
+import type { OrderRequest } from './types';
+import { SuccessView } from './components/view/modals/successView';
 
 const api = new Api(API_URL);
 const productService = new ProductService(api);
@@ -26,7 +30,11 @@ header.render({ counter: basketModel.getColProducts() });
 
 const gallery = new Gallery(ensureElement('.gallery'));
 const modal = new ModalView(ensureElement('#modal-container'), events);
-let activeModal: 'basket' | 'preview' | null = null;
+let activeModal: 'success' | 'order' | 'contacts' | 'basket' | 'preview' | null = null;
+let contactsView: ContactsView | null = null;
+const checkoutData: {
+    order: Pick<IBuyer, 'payment' | 'address'> | null;
+} = { order: null };
 
 function renderBasketContent(): void {
     const products = basketModel.getProductsInBasket();
@@ -40,7 +48,8 @@ function renderBasketContent(): void {
     });
 
     const basketView = new BasketView(
-        cloneTemplate<HTMLElement>('#basket')
+        cloneTemplate<HTMLElement>('#basket'),
+        events
     );
 
     const content = basketView.render({
@@ -51,6 +60,73 @@ function renderBasketContent(): void {
     basketView.setDisabled(products.length === 0);
     modal.setContent(content);
 }
+
+events.on('order:open', () => {
+    const orderView = new OrderView(
+        cloneTemplate<HTMLElement>('#order'),
+        events
+    );
+
+    activeModal = 'order';
+    modal.setContent(orderView.render());
+    modal.open();
+})
+
+events.on<Pick<IBuyer, 'payment' | 'address'>>('order:submit', (data) => {
+    checkoutData.order = data;
+
+    contactsView = new ContactsView(
+        cloneTemplate<HTMLElement>('#contacts'),
+        events
+    );
+
+    activeModal = 'contacts';
+    modal.setContent(contactsView.render());
+});
+
+events.on<Pick<IBuyer, 'email' | 'phone'>>(
+    'contacts:submit',
+    async (contactData) => {
+        const orderData = checkoutData.order;
+
+        if (!orderData) {
+            console.error('Нет данных первого шага оформления заказа');
+            contactsView?.setErrors({
+                email: 'Данные заказа потеряны. Начните оформление заново.'
+            });
+            return;
+        }
+
+        const request: OrderRequest = {
+            ...orderData,
+            ...contactData,
+            total: basketModel.getPriceProducts(),
+            items: basketModel.getProductsInBasket().map((product) => product.id)
+        };
+
+        try {
+            const response = await productService.createOrder(request);
+            const successView = new SuccessView(
+                cloneTemplate<HTMLElement>('#success'),
+                events
+            );
+
+            activeModal = 'success';
+            modal.setContent(successView.render({ total: response.total }));
+            basketModel.clearBasket();
+            checkoutData.order = null;
+            contactsView = null;
+        } catch (error) {
+            console.error('Не удалось отправить заказ', error);
+            contactsView?.setErrors({
+                email: 'Не удалось отправить заказ. Попробуйте ещё раз.'
+            });
+        }
+    }
+);
+
+events.on('success:close', () => modal.close());
+
 
 events.on<{ count: number }>('basket:changed', ({ count }) => {
     header.render({ counter: count });
