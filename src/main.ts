@@ -1,126 +1,128 @@
 import './scss/styles.scss';
 import { ProductCatalog } from './components/productCatalog';
-import { Customer } from './components/customer';
-import { Basket } from './components/basket';
-import { apiProducts } from './utils/data';
 import { ProductService } from './components/productService';
-import { OrderRequest } from './types';
 import {Api} from './components/base/Api'
 import { API_URL } from './utils/constants';
+import { EventEmitter } from './components/base/Events';
+import { Header } from './components/view/header';
+import { Gallery } from './components/view/gallery';
+import { ProductCardCatalog } from './components/view/cards/productCardCatalog';
+import { cloneTemplate, ensureElement } from './utils/utils';
+import { ProductCardPreview } from './components/view/cards/productCardPreview';
+import { ModalView } from './components/view/modalView';
+import type { IProduct } from './types';
+import { Basket } from './components/basket';
+import { BasketView } from './components/view/modals/basketView';
+import { ProductCardBasket } from './components/view/cards/productCardBasket';
 
 const api = new Api(API_URL);
-const productService = new ProductService(api)
+const productService = new ProductService(api);
+const events = new EventEmitter();
+const productModel = new ProductCatalog(events);
+const basketModel = new Basket(events);
 
-const productModel = new ProductCatalog();
+const header = new Header(events, ensureElement('.header'));
+header.render({ counter: basketModel.getColProducts() });
 
-productModel.saveArrProducts(apiProducts.items);
+const gallery = new Gallery(ensureElement('.gallery'));
+const modal = new ModalView(ensureElement('#modal-container'), events);
+let activeModal: 'basket' | 'preview' | null = null;
 
-console.log("Вывод всех продуктов из ProductModel:");
-console.log(productModel.getArrProducts());
-console.log("Вывод продукта по ID из ProductModel:");
-const productIdToFind = "854cef69-976d-4c2a-a18c-2aa45046c390";
-console.log(productModel.getProductById(productIdToFind));
+function renderBasketContent(): void {
+    const products = basketModel.getProductsInBasket();
 
-const foundProduct = productModel.getProductById(productIdToFind);
-console.log("Сохранение продукта для детального просмотра в ProductModel:");
-if (foundProduct) {
-    productModel.saveProductForDetailed(foundProduct);
-} else {
-    console.log("Продукт с указанным ID не найден.");
+    const cards = products.map((product, index) => {
+        const card = new ProductCardBasket(
+            cloneTemplate<HTMLElement>('#card-basket'),
+            events
+        );
+        return card.render({ ...product, index: index + 1 });
+    });
+
+    const basketView = new BasketView(
+        cloneTemplate<HTMLElement>('#basket')
+    );
+
+    const content = basketView.render({
+        items: cards,
+        price: basketModel.getPriceProducts()
+    });
+
+    basketView.setDisabled(products.length === 0);
+    modal.setContent(content);
 }
 
-console.log("Вывод продукта для детального просмотра из ProductModel:");
-console.log(productModel.getProductForDetailed());
-
-const customerModel = new Customer();
-
-customerModel.saveDataInModel({
-    payment: 'card',
-    address: '123 Main St',
-    email: 'customer@example.com',
-    phone: '123-456-7890'
+events.on<{ count: number }>('basket:changed', ({ count }) => {
+    header.render({ counter: count });
+    if (activeModal === 'basket') {
+        renderBasketContent();
+    }
 });
-console.log("Вывод данных клиента из CustomerModel:");
-console.log(customerModel. getDataCustomer());
 
-console.log("Очистка данных клиента в CustomerModel.");
-customerModel.clearDataCustomer();
-console.log("Вывод данных клиента после очистки из CustomerModel:");
-console.log(customerModel.getDataCustomer());
+events.on('basket:open', () => {
+    activeModal = 'basket';
+    renderBasketContent();
+    modal.open();
+});
 
-console.log("Валидация данных клиента:");
-console.log(customerModel.validationData());
+events.on('modal:close', () => {
+    activeModal = null;
+});
 
-const basketModel = new Basket();
-
-if (foundProduct) {
-    basketModel.addProductInArrBasket(foundProduct);
-} else {
-    console.log("Продукт с указанным ID не найден, не удалось добавить в корзину.");
-}
-console.log("Вывод продуктов в корзине из BasketModel:");
-console.log(basketModel.getProductsInBasket());
-
-console.log("Общая стоимость продуктов в корзине:");
-console.log(basketModel.getPriceProducts());
-
-console.log("Количество продуктов в корзине:");
-console.log(basketModel.getColProducts());
-
-console.log("Проверка наличия продукта в корзине по ID:");
-console.log(basketModel.checkAvailabilityProductInBasket(productIdToFind));
-
-basketModel.delProductInArrBasket(productIdToFind);
-console.log("Вывод продуктов в корзине после удаления продукта из BasketModel:");
-console.log(basketModel.getProductsInBasket());
-
-console.log("добавление продукта в корзину из BasketModel:");
-if (foundProduct) {
-    basketModel.addProductInArrBasket(foundProduct);
-} else {
-    console.log("Продукт с указанным ID не найден, не удалось добавить в корзину.");
-}
-console.log(basketModel.getProductsInBasket());
-
-console.log("Очистка корзины в BasketModel.");
-basketModel.clearBasket();
-console.log("Вывод продуктов в корзине после очистки из BasketModel:");
-console.log(basketModel.getProductsInBasket());
-
-async function testConnectionServer() {
-    try {
-        console.log("Тест сервера");
-        console.log("запрос товаров с сервера");
-        const productResponse = await productService.getProducts();
-        console.log("Успешно");
-        console.log(productResponse.items.length);
-        console.log(productResponse.items[0]);
-    } catch (error) {
-        console.log("ошибка работы с сервером")
+events.on<{ id: string }>('basket:add', ({ id }) => {
+    const product = productModel.getProductById(id);
+    if (product) {
+        basketModel.addProductInArrBasket(product);
     }
-}
+});
 
-async function testCreateOrder() {
-    try {
-        const productResponse = await productService.getProducts();
-        console.log("тестовый заказ:");
-        const testOrder: OrderRequest = {
-            payment: 'card',
-            email: 'test@test.ru',
-            phone: '+79999999999',
-            address: 'Pushkina 52',
-            total: productResponse.items[0].price || 0,
-            items: [productResponse.items[0].id]
-        };
+events.on<{ id: string }>('basket:remove', ({ id }) => {
+    basketModel.delProductInArrBasket(id);
+});
 
-        const orderResponse = await productService.createOrder(testOrder)
-        console.log("заказ создан: ", orderResponse);
-    } catch (error){
-        console.log("Ошибка создания заказа")
+events.on<{ id: string }>('card:select', ({ id }) => {
+    const product = productModel.getProductById(id);
+    if (product) {
+        productModel.saveProductForDetailed(product);
     }
+});
+
+events.on<{ product: IProduct }>('product:selected', ({ product }) => {
+    const preview = new ProductCardPreview(
+        cloneTemplate<HTMLElement>('#card-preview'),
+        events
+    );
+
+    activeModal = 'preview';
+    modal.setContent(preview.render(product));
+
+     preview.setInBasket(
+        basketModel.checkAvailabilityProductInBasket(product.id)
+    );
+    
+    modal.open();
+});
+
+events.on<{ products: IProduct[] }>('catalog:changed', ({ products }) => {
+    const cards = products.map((product) => {
+        const card = new ProductCardCatalog(
+            cloneTemplate<HTMLElement>('#card-catalog'),
+            events
+        );
+        return card.render(product);
+    });
+
+    gallery.render({ catalog: cards });
+});
+
+async function loadCatalog(): Promise<void> {
+    const { items } = await productService.getProducts();
+    productModel.saveArrProducts(items);
 }
 
-testConnectionServer();
-testCreateOrder();
+loadCatalog().catch((error) => {
+    console.error('Не удалось загрузить каталог товаров', error);
+});
+
 
 

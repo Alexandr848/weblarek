@@ -113,10 +113,20 @@ Presenter - презентер содержит основную логику п
 #### Интерфейс покупателя
 Описание покупателя, как платит, адрес и прочие данные 
 
-`payment: 'card' | 'cash'` - как происходит оплата, карта или наличка
+`payment: 'card' | 'cash' | null` - как происходит оплата, карта или наличка
 `address: string` - адрес, куда доставлять товар
 `email: string` - электронная почта покупателя
 `phone: string` - номер телефона покупателя
+
+#### Интерфейс формы заказа
+Описание формы заказа товара
+`payment: TPayment`
+`address: string`
+
+#### Интерфейс формы контактов
+Описанеи форсы контактов покупателя
+`email: string`
+`phone: string`
 
 ### Модели данных
 
@@ -150,7 +160,7 @@ email.
 
 `saveDataInModel()` - сохранение данных модели, с учетом того, что есть возможность сохранить только одно значение и при этом не удаляются значения других полей
 `getDataCustomer()` - получение всех данных покупателя
-`clearDataCostomer()` - очистка данных покупателя
+`clearDataCustomer()` - очистка данных покупателя
 `validationData()` - валидация данных, Поле является валидным, если оно не пустое. Метод валидации дает возможность определить не только валидность каждого отдельного поля, но и предоставлять информацию об ошибке, связанной с проверкой конкретного значения.
 
 ### Слой коммуникации
@@ -161,3 +171,189 @@ email.
 Методы:
 `getProducts(): ProductResponse` - отправляет GET‑запрос на /product/ и возвращает объект с массивом товаров. 
 `createOrder(orderData: OrderRequest): OrderResponse` -  отправляет POST‑запрос на /order/ с данными заказа и возвращает подтверждение покупки. 
+
+### Слой View
+
+#### Возможные события в View
+header:basket-open
+catalog:product-preview
+product:add
+product:remove
+basket:checkout
+order:payment-change
+order:address-change
+order:submit
+contacts:submit
+modal:close
+success:close
+
+#### Класс Header
+Назначение: Кнопка открытия корзины. Счетчик товаров. Событие клика по кнопке корзины.
+
+Поля:
+`basketButton: HTMLButtonElement` - отвечает за отображение кнопки корзины
+`counterElement: HTMLElement` - отвечает за отображение счетчика на кнопке корзины
+
+Методы:
+`setCounter(value: number): void` - принимает значение для отображения количества товаров в корзине
+
+События: 
+Открытие корзины
+
+#### Класс Gallery
+Назначение: отображает каталог товаров
+
+Поля:
+`container: HTMLElement` - отвечает за отображение карточек товаров в каталоге
+Методы:
+`setCatalog(items: HTMLElement[])` - принимает список карточек товаров в каталоге
+
+#### Класс ProductCardCatalog
+Назначение: отображает карточку товара  
+
+Поля:
+`titleElement: HTMLElement` - отвечает за отображение названия карточки
+`categoryElement: HTMLElement` - отвечает за отображение категории карточки
+`imageElement: HTMLImageElement` - отвечает за отображение изображения карточки
+`priceElement: HTMLElement` - отвечает за отображение цены карточки
+
+Методы:
+`setTitle(value: string): void` - принимает значение названия карточки
+`setCategory(value: string): void` - прниимает значение категории карточки
+`setImage(src: string, alt?: string): void` - принимает изображение карточки
+`setPrice(value: number | null): void` - принимает значение цены карточки 
+
+Событие:
+Выбор товара для подробного просмотра
+
+#### Класс ProductCardBasket
+Назначение: отображение карточки товара в корзине
+
+Поля:
+`indexElement: HTMLElement` - отвечает за индекс товара в корзине
+`titleElement: HTMLElement` - отвечает за название товара в карточке
+`priceElement: HTMLElement` - отвечает за цену товара в карточке
+`deleteButton: HTMLButtonElement` - отвечает за кнопку удаления товара из корзины
+
+Методы:
+`setIndex(value: number): void` - принимает индекс товара 
+`setTitle(value: string): void` - принимает название товара для карточки
+`setPrice(value: number): void` - принимает цену товара для карточки 
+`setId(value: string): void` - принимает id товара 
+
+События:
+Удаление товара по id
+
+#### Класс ModalView
+Назначение: хранит корневой элемент модального окна, кнопку закрытия, элемент для контента
+
+Поля:
+`modalElement: HTMLElement` - отвечает за модальное окно
+`contentElement: HTMLElement` - отвечает за контент в модальном окне
+`closeButton: HTMLButtonElement` - отвечает за кнопку закрытия модального окна
+
+Методы: 
+`setContent(content: HTMLElement): void` - принимает контент для модального окна, который нужно отобразить
+`open(): void` - открытие модального окна
+`close(): void` - закрытие модального окна
+
+#### Класс BasketView
+Назначение: отображение списка товаров корзины, общей стоимости
+
+Поля:
+`listElement: HTMLElement` - отображение списка товаров корзины
+`priceElement: HTMLElement` - отображение стоимости корзины
+`orderButton: HTMLButtonElement` - кнопка для заказа
+
+Методы:
+`setItems(items: HTMLElement[]): void` - принимает список товаров в корзине
+`setPrice(value: number): void` - принимает итоговую стоимость корзины
+`setDisabled(value: boolean): void` - отключение кнопки оформления при пустой корзине
+
+
+События:
+Переход к оформлению.
+
+#### Класс OrderView
+Назаначение: выбор способа оплаты, ввод адреса доставки
+
+Поля:
+`paymentButtons: HTMLButtonElement[]` - кнопка оплаты заказа
+`addressInput: HTMLInputElement` - поле ввода адреса
+
+Методы:
+`setPayment(value: TPayment): void` - принимает способ оплаты
+`setAddress(value: string): void` - принимает адрес
+
+События:
+Изменение способа оплаты.
+Изменение адреса.
+Отправка первой части формы.
+
+#### Класс ContactsView
+Название: ввод email и телефона, отправка данных на оформление товара
+
+Поля:
+`emailInput: HTMLInputElement`
+`phoneInput: HTMLInputElement`
+
+Методы:
+`setEmail(value: string): void` - принимает емаил 
+`setPhone(value: string): void` - принимает телефон
+
+Событие:
+Отправка данных заказа.
+
+#### Класс SuccessView
+Назначение: отображение списанных синапсов, кнопка закрытия
+
+Поля:
+`descriptionElement: HTMLElement`
+`closeButton: HTMLButtonElement`
+
+Методы:
+`setTitle(value: string): void`
+`setDescription(value: string): void`
+
+Событие:
+Закрытие окна успешного оформления.
+
+#### Класс FormView
+Назначение: отображение форм
+
+Поля: 
+`formElement: HTMLFormElement`
+`submitButton: HTMLButtonElement`
+`errorsElement: HTMLElement`
+
+Методы:
+`setValid(value: boolean): void`
+`setErrors(errors: Partial<Record<keyof IBuyer, string>>): void`
+`onSubmit(callback: () => void): void`
+
+Наследование:
+`OrderView extends FormView<IOrderFormData>`
+`ContactsView extends FormView<IContactsFormData>`
+
+#### Класс ProductCardPreview
+Назначение: изображение товара, название, категория, описание, цена
+
+Поля:
+`titleElement: HTMLElement` - отвечает за отображение названия товара
+`categoryElement: HTMLElement` - отвечает за отображение категории карточки
+`imageElement: HTMLImageElement` - отвечает за отображение изображения карточки
+`priceElement: HTMLElement` - отвечает за отображение цены карточки
+`descriptionElement: HTMLElement` - отвечает за отображение описания товара
+`buttonAddBasket: HTMLButtonElement` - кнопка добавления товара в корзину
+
+Методы:
+`setTitle(value: string): void`
+`setDescription(value: string): void`
+`setPrice(value: number): void`
+`setCategory(value: string): void`
+`setImage(src: string, alt?: string): void`
+`setButtonDisabled(value: boolean): void`
+`setButtonText(value: string): void`
+
+Событие:
+Добавление товара в корзину
