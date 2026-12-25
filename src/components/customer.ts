@@ -1,4 +1,5 @@
 import { IBuyer, ValidationData } from '../types';
+import type { IEvents } from './base/Events';
 
 export class Customer {
     private data: IBuyer = {
@@ -8,8 +9,11 @@ export class Customer {
         phone: ''
     }
 
+    constructor(private readonly events: IEvents) {}
+
     saveDataInModel(data: Partial<IBuyer>): void {
-        this.data = {...this.data, ...data};
+        this.data = { ...this.data, ...data };
+        this.events.emit('buyer:changed');
     }
 
     getDataCustomer(): IBuyer {
@@ -22,7 +26,8 @@ export class Customer {
             address: '',
             email: '',
             phone: ''
-        }
+        };
+        this.events.emit('buyer:changed');
     }
 
     validationData(): ValidationData { 

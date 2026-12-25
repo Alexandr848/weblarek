@@ -118,15 +118,15 @@ Presenter - презентер содержит основную логику п
 `email: string` - электронная почта покупателя
 `phone: string` - номер телефона покупателя
 
-#### Интерфейс формы заказа
-Описание формы заказа товара
-`payment: TPayment`
-`address: string`
+#### Типы форм и валидации
 
-#### Интерфейс формы контактов
-Описанеи форсы контактов покупателя
-`email: string`
-`phone: string`
+`OrderFormData = Pick<IBuyer, 'payment' | 'address'>` — данные первого шага оформления заказа.
+
+`ContactsFormData = Pick<IBuyer, 'email' | 'phone'>` — данные шага с контактами покупателя.
+
+`BuyerChangeEvent` — событие изменения одного поля покупателя: `{ field: 'payment'; value: IBuyer['payment'] }` либо `{ field: 'address' | 'email' | 'phone'; value: string }`.
+
+`ValidationData` — результат проверки данных покупателя: `isValid: boolean` и `errors: Partial<Record<keyof IBuyer, string>>`.
 
 ### Модели данных
 
@@ -174,177 +174,184 @@ email.
 
 ### Слой View
 
-#### События в View
-basket:open, card:select, basket:add, basket:remove, order:open, order:submit, contacts:submit, success:close, modal:close
+#### События моделей
+
+| Событие | Когда отправляется | Данные, которые получает обработчик |
+| --- | --- | --- |
+| `catalog:changed` | `ProductCatalog` сохранила массив товаров через `saveArrProducts()` | Payload отсутствует. Presenter получает товары через `getArrProducts()`. |
+| `product:selected` | `ProductCatalog` сохранила выбранный товар через `saveProductForDetailed()` | Payload отсутствует. Presenter получает товар через `getProductForDetailed()` и проверяет результат на `null`. |
+| `basket:changed` | `Basket` добавила, удалила или очистила товары; также событие отправляется при запуске для начальной отрисовки | Payload отсутствует. Presenter получает актуальные данные через методы `Basket`. |
+| `buyer:changed` | `Customer` сохранила или очистила данные покупателя | Payload отсутствует. Presenter получает данные через `getDataCustomer()` и ошибки через `validationData()`. |
+
+#### События представлений
+
+| Событие | Действие | Данные, которые получает обработчик |
+| --- | --- | --- |
+| `basket:clicked` | Пользователь нажал кнопку корзины в `Header` | Payload отсутствует. |
+| `card:select` | Пользователь выбрал карточку каталога | `{ product: IProduct }` — выбранный товар. |
+| `basket:toggle` | Пользователь нажал кнопку корзины в превью товара | `{ id: string }` — Presenter решает, добавить товар или удалить его. |
+| `basket:remove` | Пользователь удалил товар кнопкой в карточке корзины | `{ product: IProduct }` — удаляемый товар. |
+| `order:clicked` | Пользователь нажал кнопку оформления в корзине | Payload отсутствует. |
+| `buyer:change` | Пользователь изменил адрес, оплату, email или телефон | `BuyerChangeEvent`: имя изменённого поля и его значение. |
+| `order:submit` | Пользователь отправил первую форму | Payload отсутствует; данные уже сохранены в `Customer`. |
+| `contacts:submit` | Пользователь отправил форму контактов | Payload отсутствует; данные для заказа Presenter получает из `Customer` и `Basket`. |
+| `success:close-clicked` | Пользователь нажал кнопку закрытия окна успешного заказа | Payload отсутствует. |
+| `modal:close` | Модальное окно закрыто кнопкой или кликом по фону | Payload отсутствует. |
 
 #### Класс Header
-Назначение: Кнопка открытия корзины. Счетчик товаров. Событие клика по кнопке корзины.
+Назначение: отображает количество товаров и кнопку открытия корзины.
 
 Поля:
-`basketButton: HTMLButtonElement` - отвечает за отображение кнопки корзины
-`counterElement: HTMLElement` - отвечает за отображение счетчика на кнопке корзины
+`basketButton: HTMLButtonElement` — кнопка корзины.
+`counterElement: HTMLElement` — счётчик товаров.
 
-Методы:
-`setCounter(value: number): void` - принимает значение для отображения количества товаров в корзине
+Сеттеры:
+`counter: number` — устанавливает отображаемое количество товаров.
 
-События: 
-Открытие корзины
+Событие: `basket:clicked`.
 
 #### Класс Gallery
-Назначение: отображает каталог товаров
+Назначение: отображает карточки каталога товаров.
 
-Поля:
-`container: HTMLElement` - отвечает за отображение карточек товаров в каталоге
-Методы:
-`setCatalog(items: HTMLElement[])` - принимает список карточек товаров в каталоге
+Сеттеры:
+`catalog: HTMLElement[]` — заменяет содержимое галереи переданными карточками.
+
+#### Базовый класс ProductCard
+Назначение: общая разметка карточки и отображение названия и цены.
+
+Сеттеры:
+`title: string` — устанавливает название.
+`price: number | null` — устанавливает цену; для `null` отображается «Бесценно».
 
 #### Класс ProductCardCatalog
-Назначение: отображает карточку товара  
+Назначение: отображает карточку товара в каталоге. Наследуется от `ProductCard`.
 
 Поля:
-`titleElement: HTMLElement` - отвечает за отображение названия карточки
-`categoryElement: HTMLElement` - отвечает за отображение категории карточки
-`imageElement: HTMLImageElement` - отвечает за отображение изображения карточки
-`priceElement: HTMLElement` - отвечает за отображение цены карточки
+`categoryElement: HTMLElement` — категория товара.
+`imageElement: HTMLImageElement` — изображение товара.
 
-Методы:
-`setTitle(value: string): void` - принимает значение названия карточки
-`setCategory(value: string): void` - прниимает значение категории карточки
-`setImage(src: string, alt?: string): void` - принимает изображение карточки
-`setPrice(value: number | null): void` - принимает значение цены карточки 
+Сеттеры:
+`title: string`, `price: number | null` — унаследованы от `ProductCard`.
+`category: string` — устанавливает категорию и соответствующий CSS-класс.
+`image: string` — устанавливает изображение товара.
 
-Событие:
-Выбор товара для подробного просмотра
+По клику вызывается callback, переданный в конструктор; Presenter отправляет `card:select` с объектом `{ product }`.
 
 #### Класс ProductCardBasket
-Назначение: отображение карточки товара в корзине
+Назначение: отображает товар в корзине. Наследуется от `ProductCard`.
 
 Поля:
-`indexElement: HTMLElement` - отвечает за индекс товара в корзине
-`titleElement: HTMLElement` - отвечает за название товара в карточке
-`priceElement: HTMLElement` - отвечает за цену товара в карточке
-`deleteButton: HTMLButtonElement` - отвечает за кнопку удаления товара из корзины
+`indexElement: HTMLElement` — порядковый номер товара.
+`deleteButtonElement: HTMLButtonElement` — кнопка удаления.
 
-Методы:
-`setIndex(value: number): void` - принимает индекс товара 
-`setTitle(value: string): void` - принимает название товара для карточки
-`setPrice(value: number): void` - принимает цену товара для карточки 
-`setId(value: string): void` - принимает id товара 
+Сеттеры:
+`title: string`, `price: number | null` — унаследованы от `ProductCard`.
+`index: number` — устанавливает порядковый номер.
 
-События:
-Удаление товара по id
+По клику на удаление вызывается callback, переданный в конструктор; Presenter отправляет `basket:remove` с объектом `{ product }`.
 
 #### Класс ModalView
-Назначение: хранит корневой элемент модального окна, кнопку закрытия, элемент для контента
+Назначение: управляет отображением модального окна и его содержимым.
 
 Поля:
-`modalElement: HTMLElement` - отвечает за модальное окно
-`contentElement: HTMLElement` - отвечает за контент в модальном окне
-`closeButton: HTMLButtonElement` - отвечает за кнопку закрытия модального окна
+`contentElement: HTMLElement` — контейнер содержимого.
+`closeButtonElement: HTMLButtonElement` — кнопка закрытия.
 
-Методы: 
-`setContent(content: HTMLElement): void` - принимает контент для модального окна, который нужно отобразить
-`open(): void` - открытие модального окна
-`close(): void` - закрытие модального окна
+Сеттер:
+`content: HTMLElement` — устанавливает содержимое; используется через `render({ content })`.
+
+Методы:
+`open(): void` — открывает окно.
+`close(): void` — закрывает окно, очищает содержимое и отправляет `modal:close`.
+
+Клик по фону закрывает окно; клик по содержимому — нет.
 
 #### Класс BasketView
-Назначение: отображение списка товаров корзины, общей стоимости
+Назначение: отображает список товаров, сумму корзины и доступность кнопки оформления.
 
 Поля:
-`listElement: HTMLElement` - отображение списка товаров корзины
-`priceElement: HTMLElement` - отображение стоимости корзины
-`orderButton: HTMLButtonElement` - кнопка для заказа
+`listElement: HTMLElement` — список товаров.
+`priceElement: HTMLElement` — общая стоимость.
+`orderButton: HTMLButtonElement` — кнопка оформления.
 
-Методы:
-`setItems(items: HTMLElement[]): void` - принимает список товаров в корзине
-`setPrice(value: number): void` - принимает итоговую стоимость корзины
-`setDisabled(value: boolean): void` - отключение кнопки оформления при пустой корзине
+Сеттеры:
+`items: HTMLElement[]` — устанавливает карточки товаров.
+`price: number` — устанавливает сумму.
+`disabled: boolean` — включает или отключает кнопку оформления.
 
-
-События:
-Переход к оформлению.
+Событие: `order:clicked`.
 
 #### Класс OrderView
-Назаначение: выбор способа оплаты, ввод адреса доставки
-
-Методы:
-`getFormData()` - собирает информацию с полей
+Назначение: форма выбора оплаты и ввода адреса. Наследуется от `FormView<OrderFormData>`.
 
 Поля:
-`paymentButtons: HTMLButtonElement[]` - кнопка оплаты заказа
-`addressInput: HTMLInputElement` - поле ввода адреса
+`addressInput: HTMLInputElement`, `cardButton: HTMLButtonElement`, `cashButton: HTMLButtonElement`.
+
+Сеттеры:
+`address: string` — устанавливает адрес.
+`payment: IBuyer['payment']` — отображает выбранный способ оплаты.
 
 События:
-Изменение способа оплаты.
-Изменение адреса.
-Отправка первой части формы.
+`buyer:change` с полем `address` или `payment`.
+`order:submit` при отправке формы; payload отсутствует.
 
 #### Класс ContactsView
-Название: ввод email и телефона, отправка данных на оформление товара
+Назначение: форма ввода email и телефона. Наследуется от `FormView<ContactsFormData>`.
 
 Поля:
-`emailInput: HTMLInputElement`
-`phoneInput: HTMLInputElement`
+`emailInput: HTMLInputElement`, `phoneInput: HTMLInputElement`.
 
-методы:
-`getFormData()` - собирает информацию с полей
+Сеттеры:
+`email: string` — устанавливает email.
+`phone: string` — устанавливает телефон.
 
-Событие:
-Отправка данных заказа через FormView
+События:
+`buyer:change` с полем `email` или `phone`.
+`contacts:submit` при отправке формы; payload отсутствует.
 
 #### Класс SuccessView
-Назначение: отображение списанных синапсов, кнопка закрытия
+Назначение: отображает сумму списания и кнопку закрытия.
 
 Поля:
-`descriptionElement: HTMLElement`
-`closeButton: HTMLButtonElement`
+`descriptionElement: HTMLElement`, `closeButton: HTMLButtonElement`.
 
-Методы:
+Сеттеры:
+`total: number` — устанавливает сумму списания.
 
-Событие:
-Закрытие окна успешного оформления.
+Событие: `success:close-clicked`.
 
 #### Класс FormView
-Назначение: отображение форм
-
-Поля: 
-`formElement: HTMLFormElement`
-`submitButton: HTMLButtonElement`
-`errorsElement: HTMLElement`
-
-Методы:
-`setValid(value: boolean): void`
-`setErrors(errors: Partial<Record<keyof IBuyer, string>>): void`
-
-Наследование:
-`OrderView extends FormView<IOrderFormData>`
-`ContactsView extends FormView<IContactsFormData>`
-
-#### Класс ProductCardPreview
-Назначение: изображение товара, название, категория, описание, цена
+Назначение: базовый класс форм. Тип `FormViewData<T>` объединяет поля формы `T` с `valid` и `errors`.
 
 Поля:
-`titleElement: HTMLElement` - отвечает за отображение названия товара
-`categoryElement: HTMLElement` - отвечает за отображение категории карточки
-`imageElement: HTMLImageElement` - отвечает за отображение изображения карточки
-`priceElement: HTMLElement` - отвечает за отображение цены карточки
-`descriptionElement: HTMLElement` - отвечает за отображение описания товара
-`buttonAddBasket: HTMLButtonElement` - кнопка добавления товара в корзину
+`formElement: HTMLFormElement`, `submitButton: HTMLButtonElement`, `errorsElement: HTMLElement`.
 
-Методы:
-`setTitle(value: string): void`
-`setDescription(value: string): void`
-`setPrice(value: number): void`
-`setCategory(value: string): void`
-`setImage(src: string, alt?: string): void`
-`setButtonDisabled(value: boolean): void`
-`setButtonText(value: string): void`
+Сеттеры:
+`valid: boolean` — управляет доступностью кнопки отправки.
+`errors: Partial<Record<keyof T, string>>` — отображает сообщения об ошибках.
 
-Событие:
-Добавление товара в корзину
+При отправке валидной формы класс отправляет заданное при создании событие без payload.
+
+Наследование:
+`OrderView extends FormView<OrderFormData>`
+`ContactsView extends FormView<ContactsFormData>`
+
+#### Класс ProductCardPreview
+Назначение: отображает подробную информацию о товаре и кнопку переключения его состояния в корзине. Наследуется от `ProductCard`.
+
+Поля:
+`categoryElement: HTMLElement`, `descriptionElement: HTMLElement`, `imageElement: HTMLImageElement`, `buttonAddBasket: HTMLButtonElement`.
+
+Сеттеры:
+`title: string`, `price: number | null` — унаследованы от `ProductCard`.
+`id: string` — устанавливает `data-id` карточки.
+`category: string`, `description: string`, `image: string`.
+`buttonDisabled: boolean`, `buttonText: string` — доступность и текст кнопки задаёт Presenter.
+
+Событие: `basket:toggle` с `{ id: string }`. Presenter по наличию товара в корзине решает, добавить его или удалить; для товара с `price === null` кнопка недоступна.
 
 ### Presenter (main.ts)
-Презентер реализован в точке входа приложения, а не отдельным классом. Он создаёт общий EventEmitter, модели данных, сервис API и представления, связывает их обработчиками событий ,не отправляет события сам. Он подписывается на события View и моделей, вызывает методы моделей и решает, какое представление показать или обновить.
+Презентер реализован в точке входа приложения, а не отдельным классом. Он создаёт общий `EventEmitter`, модели, сервис API и представления, подписывается на события, вызывает методы моделей и решает, какое представление показать или обновить. Для первоначальной отрисовки корзины Presenter также отправляет `basket:changed` после регистрации обработчиков.
 
 Основной поток событий:
 View → событие действия → Presenter → модель или сервис → событие модели / результат запроса → Presenter → обновление View.

@@ -21,6 +21,14 @@ export interface IBuyer {
     phone: string;
 } 
 
+export type OrderFormData = Pick<IBuyer, 'payment' | 'address'>;
+
+export type ContactsFormData = Pick<IBuyer, 'email' | 'phone'>;
+
+export type BuyerChangeEvent =
+    | { field: 'payment'; value: IBuyer['payment'] }
+    | { field: 'address' | 'email' | 'phone'; value: string };
+
 export interface ProductResponse { 
     total: number; 
     items: IProduct[]; 

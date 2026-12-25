@@ -23,7 +23,7 @@ export class SuccessView extends Component<ISuccessViewData> {
         );
 
         this.closeButton.addEventListener('click', () => {
-            events.emit('success:close');
+            events.emit('success:close-clicked');
         });
     }
 

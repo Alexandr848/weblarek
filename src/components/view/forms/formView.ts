@@ -2,12 +2,15 @@ import { Component } from '../../base/Component';
 import type { IEvents } from '../../base/Events';
 import { ensureElement } from '../../../utils/utils';
 
-export abstract class FormView<T extends object> extends Component<T> {
+type FormViewData<T extends object> = T & {
+    valid: boolean;
+    errors: Partial<Record<keyof T, string>>;
+};
+
+export abstract class FormView<T extends object> extends Component<FormViewData<T>> {
     protected formElement: HTMLFormElement;
     protected submitButton: HTMLButtonElement;
     protected errorsElement: HTMLElement;
-
-    private isValid = false;
 
     constructor(
         container: HTMLElement,
@@ -36,22 +39,19 @@ export abstract class FormView<T extends object> extends Component<T> {
         this.formElement.addEventListener('submit', (event) => {
             event.preventDefault();
 
-            if (!this.isValid) return;
+            if (this.submitButton.disabled) return;
 
-            this.events.emit(this.submitEvent, this.getFormData());
+            this.events.emit(this.submitEvent);
         });
     }
 
-    setValid(value: boolean): void {
-        this.isValid = value;
+    set valid(value: boolean) {
         this.submitButton.disabled = !value;
     }
 
-    setErrors(errors: Partial<Record<keyof T, string>>): void {
-        this.errorsElement.textContent = Object.values(errors)
+    set errors(value: Partial<Record<keyof T, string>>) {
+        this.errorsElement.textContent = Object.values(value)
             .filter(Boolean)
             .join(', ');
     }
-
-    protected abstract getFormData(): T;
 }

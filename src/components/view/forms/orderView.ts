@@ -1,67 +1,55 @@
-import { FormView } from './formView';
+import { FormView } from './FormView';
 import { ensureElement } from '../../../utils/utils';
 import type { IEvents } from '../../base/Events';
-import type { IBuyer } from '../../../types';
+import type { IBuyer, OrderFormData } from '../../../types';
 
-type OrderFormData = Pick<IBuyer, 'payment' | 'address'>;
 
 export class OrderView extends FormView<OrderFormData> {
-
     private addressInput: HTMLInputElement;
-    private payment: IBuyer['payment'] = null;
+    private cardButton: HTMLButtonElement;
+    private cashButton: HTMLButtonElement;
 
     constructor(container: HTMLElement, events: IEvents) {
         super(container, events, 'order:submit');
 
         this.addressInput = ensureElement<HTMLInputElement>('input[name="address"]', this.container);
-
-         const cardButton = ensureElement<HTMLButtonElement>(
+        this.cardButton = ensureElement<HTMLButtonElement>(
             'button[name="card"]',
             this.container
         );
-        const cashButton = ensureElement<HTMLButtonElement>(
+        this.cashButton = ensureElement<HTMLButtonElement>(
             'button[name="cash"]',
             this.container
         );
 
-        const updatePaymentButtons = () => {
-            cardButton.classList.toggle(
-                'button_alt-active',
-                this.payment === 'card'
-            );
-            cashButton.classList.toggle(
-                'button_alt-active',
-                this.payment === 'cash'
-            );
-        };
-
-        cardButton.addEventListener('click', () => {
-            this.payment = 'card';
-            updatePaymentButtons();
-            this.updateValidity();
-        });
-
-        cashButton.addEventListener('click', () => {
-            this.payment = 'cash';
-            updatePaymentButtons();
-            this.updateValidity();
-        });
-
         this.addressInput.addEventListener('input', () => {
-            this.updateValidity();
+            this.events.emit('buyer:change', {
+                field: 'address',
+                value: this.addressInput.value.trim()
+            });
+        });
+
+        this.cardButton.addEventListener('click', () => {
+            this.events.emit('buyer:change', {
+                field: 'payment',
+                value: 'card'
+            });
+        });
+
+        this.cashButton.addEventListener('click', () => {
+            this.events.emit('buyer:change', {
+                field: 'payment',
+                value: 'cash'
+            });
         });
     }
 
-    private updateValidity(): void {
-        this.setValid(
-            this.payment !== null && this.addressInput.value.trim() !== ''
-        );
+    set address(value: string) {
+        this.addressInput.value = value;
     }
 
-    protected getFormData(): OrderFormData {
-        return {
-            payment: this.payment,
-            address: this.addressInput.value.trim()
-        };
+    set payment(value: IBuyer['payment']) {
+        this.cardButton.classList.toggle('button_alt-active', value === 'card');
+        this.cashButton.classList.toggle('button_alt-active', value === 'cash');
     }
 }

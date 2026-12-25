@@ -5,6 +5,7 @@ import type { IEvents } from "../../base/Events";
 interface IBasketViewData {
     items: HTMLElement[];
     price: number;
+    disabled: boolean;
 }
 
 export class BasketView extends Component<IBasketViewData> {
@@ -19,7 +20,7 @@ export class BasketView extends Component<IBasketViewData> {
         this.orderButton = ensureElement<HTMLButtonElement>('.basket__button', this.container);
         
         this.orderButton.addEventListener('click', () => {
-            this.events.emit('order:open');
+            this.events.emit('order:clicked');
         })
     }
 
@@ -34,7 +35,7 @@ export class BasketView extends Component<IBasketViewData> {
         this.priceElement.textContent = `${value} синапсов`
     }
 
-    setDisabled(value: boolean): void {
-        this.orderButton.disabled = value;
-    }
+    set disabled(value: boolean) {
+    this.orderButton.disabled = value;
+}
 }

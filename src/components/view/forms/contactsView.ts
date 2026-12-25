@@ -1,11 +1,10 @@
-import { FormView } from './formView';
+import { FormView } from './FormView';
 import { ensureElement } from '../../../utils/utils';
 import type { IEvents } from '../../base/Events';
-import type { IBuyer } from '../../../types';
+import type { ContactsFormData } from '../../../types';
 
-type ContactFormData = Pick<IBuyer, 'email' | 'phone'>;
 
-export class ContactsView extends FormView<ContactFormData> {
+export class ContactsView extends FormView<ContactsFormData> {
     private emailInput: HTMLInputElement;
     private phoneInput: HTMLInputElement;
     constructor(container: HTMLElement, events: IEvents) {
@@ -13,21 +12,26 @@ export class ContactsView extends FormView<ContactFormData> {
         this.emailInput = ensureElement<HTMLInputElement>('input[name="email"]', this.formElement);
         this.phoneInput = ensureElement<HTMLInputElement>('input[name="phone"]', this.formElement);
 
-        this.emailInput.addEventListener('input', () => this.updateValidity());
-        this.phoneInput.addEventListener('input', () => this.updateValidity());
+        this.emailInput.addEventListener('input', () => {
+            this.events.emit('buyer:change', {
+                field: 'email',
+                value: this.emailInput.value.trim()
+            });
+        });
+
+        this.phoneInput.addEventListener('input', () => {
+            this.events.emit('buyer:change', {
+                field: 'phone',
+                value: this.phoneInput.value.trim()
+            });
+        });
     }
 
-    private updateValidity(): void {
-    this.setValid(
-        this.emailInput.value.trim() !== '' &&
-        this.phoneInput.value.trim() !== ''
-    );
-}
+    set email(value: string) {
+        this.emailInput.value = value;
+    }
 
-    protected getFormData(): ContactFormData{
-        return {
-            email: this.emailInput.value.trim(),
-            phone: this.phoneInput.value.trim()
-        };
+    set phone(value: string) {
+        this.phoneInput.value = value;
     }
 }

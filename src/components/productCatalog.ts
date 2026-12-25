@@ -9,7 +9,7 @@ export class ProductCatalog {
 
     saveArrProducts(products: IProduct[]): void {
         this.products = [...products];
-        this.events.emit('catalog:changed', { products: this.getArrProducts() });
+        this.events.emit('catalog:changed');
     }
 
     getArrProducts(): IProduct[] {
@@ -23,7 +23,7 @@ export class ProductCatalog {
 
     saveProductForDetailed(product: IProduct): void {
         this.selectedProduct = product;
-        this.events.emit('product:selected', { product });
+        this.events.emit('product:selected');
     }
 
     getProductForDetailed(): IProduct | null {

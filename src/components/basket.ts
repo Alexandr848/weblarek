@@ -51,10 +51,6 @@ export class Basket {
     }
 
     private emitChanged(): void {
-        this.events.emit('basket:changed', {
-            products: this.getProductsInBasket(),
-            count: this.getColProducts(),
-            total: this.getPriceProducts()
-        });
+        this.events.emit('basket:changed');
     }
 }
