@@ -25,7 +25,7 @@ export class OrderView extends FormView<OrderFormData> {
         this.addressInput.addEventListener('input', () => {
             this.events.emit('buyer:change', {
                 field: 'address',
-                value: this.addressInput.value.trim()
+                value: this.addressInput.value
             });
         });
 

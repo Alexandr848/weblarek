@@ -1,6 +1,5 @@
 import { Component } from "../base/Component";
 import { ensureElement } from "../../utils/utils";
-import type { IEvents } from "../base/Events";
 
 interface ModalViewData {
     content: HTMLElement;
@@ -10,7 +9,7 @@ export class ModalView extends Component<ModalViewData> {
     private contentElement: HTMLElement;
     private closeButtonElement: HTMLButtonElement;
     
-    constructor(container: HTMLElement, private readonly events: IEvents) {
+    constructor(container: HTMLElement) {
         super(container);
         this.contentElement = ensureElement<HTMLElement>(".modal__content", this.container);
         this.closeButtonElement = ensureElement<HTMLButtonElement>(".modal__close", this.container);
@@ -35,6 +34,5 @@ export class ModalView extends Component<ModalViewData> {
     close(): void {
         this.container.classList.remove('modal_active');
         this.contentElement.replaceChildren();
-        this.events.emit('modal:close');
     }
 }

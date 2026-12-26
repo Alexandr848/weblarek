@@ -15,14 +15,14 @@ export class ContactsView extends FormView<ContactsFormData> {
         this.emailInput.addEventListener('input', () => {
             this.events.emit('buyer:change', {
                 field: 'email',
-                value: this.emailInput.value.trim()
+                value: this.emailInput.value
             });
         });
 
         this.phoneInput.addEventListener('input', () => {
             this.events.emit('buyer:change', {
                 field: 'phone',
-                value: this.phoneInput.value.trim()
+                value: this.phoneInput.value
             });
         });
     }

@@ -18,7 +18,7 @@ export class ProductCardCatalog extends ProductCard<CatalogCardData> {
         this.imageElement = ensureElement<HTMLImageElement>('.card__image', this.container);
         this.categoryElement = ensureElement<HTMLElement>('.card__category', this.container);
 
-         this.container.addEventListener('click', () => onSelect());
+        this.container.addEventListener('click', () => onSelect());
     }
 
     set image(value: string) {

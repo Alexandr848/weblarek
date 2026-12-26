@@ -30,7 +30,7 @@ const customerModel = new Customer(events);
 const header = new Header(events, ensureElement('.header'));
 
 const gallery = new Gallery(ensureElement('.gallery'));
-const modal = new ModalView(ensureElement('#modal-container'), events);
+const modal = new ModalView(ensureElement('#modal-container'));
 const basketView = new BasketView(
     cloneTemplate<HTMLElement>('#basket'),
     events
@@ -51,8 +51,6 @@ const successView = new SuccessView(
     cloneTemplate<HTMLElement>('#success'),
     events
 );
-
-let previewProductId: string | null = null;
 
 function getOrderFormValidation(errors = customerModel.validationData().errors) {
     const { payment, address } = errors;
@@ -117,28 +115,12 @@ events.on('buyer:changed', () => {
 });
 
 events.on('order:clicked', () => {
-    const buyer = customerModel.getDataCustomer();
-    modal.render({
-        content: orderView.render({
-            payment: buyer.payment,
-            address: buyer.address,
-            ...getOrderFormValidation()
-        })
-    });
-
+    modal.render({ content: orderView.render() });
     modal.open();
 });
 
 events.on('order:submit', () => {
-    const buyer = customerModel.getDataCustomer();
-
-    modal.render({
-        content: contactsView.render({
-            email: buyer.email,
-            phone: buyer.phone,
-            ...getContactsFormValidation()
-        })
-    });
+    modal.render({ content: contactsView.render() });
 });
 
 events.on('contacts:submit', async () => {
@@ -171,22 +153,6 @@ events.on('success:close-clicked', () => modal.close());
 events.on('basket:changed', () => {
     header.render({ counter: basketModel.getColProducts() });
     renderBasketContent();
-    if (previewProductId) {
-        const product = productModel.getProductForDetailed();
-        if (!product) throw new Error('Товар предпросмотра не найден в каталоге');
-
-        const unavailable = product.price === null;
-        const inBasket = basketModel.checkAvailabilityProductInBasket(product.id);
-
-        previewView.render({
-            buttonDisabled: unavailable,
-            buttonText: unavailable
-                ? 'Недоступно'
-                : inBasket
-                    ? 'Удалить из корзины'
-                    : 'Купить'
-        });
-    }
 });
 
 events.on('basket:clicked', () => {
@@ -194,24 +160,13 @@ events.on('basket:clicked', () => {
     modal.open();
 });
 
-events.on('modal:close', () => {
-    previewProductId = null;
-});
+events.on('preview:buttonClicked', () => {
+    const product = productModel.getProductForDetailed();
+    if (!product) throw new Error('Не выбран товар для корзины');
 
-events.on<{ id: string }>('basket:add', ({ id }) => {
-    const product = productModel.getProductById(id);
-    if (product) {
-        basketModel.addProductInArrBasket(product);
-    }
-});
-
-events.on<{ id: string }>('basket:toggle', ({ id }) => {
-    if (basketModel.checkAvailabilityProductInBasket(id)) {
-        basketModel.delProductInArrBasket(id);
+    if (basketModel.checkAvailabilityProductInBasket(product.id)) {
+        basketModel.delProductInArrBasket(product.id);
     } else {
-        const product = productModel.getProductById(id);
-        if (!product) throw new Error('Товар для корзины не найден');
-
         basketModel.addProductInArrBasket(product);
     }
 
@@ -230,14 +185,12 @@ events.on('product:selected', () => {
     const product = productModel.getProductForDetailed();
     if (!product) throw new Error('Не выбран товар для предпросмотра');
 
-    previewProductId = product.id;
 
     const inBasket = basketModel.checkAvailabilityProductInBasket(product.id);
     const unavailable = product.price === null;
 
     modal.render({
         content: previewView.render({
-            id: product.id,
             title: product.title,
             price: product.price,
             image: product.image,
@@ -291,7 +244,8 @@ events.on<BuyerChangeEvent>('buyer:change', ({ field, value }) => {
     }
 });
 
-events.emit('basket:changed');
+customerModel.clearDataCustomer();
+basketModel.clearBasket();
 
 async function loadCatalog(): Promise<void> {
     const { items } = await productService.getProducts();

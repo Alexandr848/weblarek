@@ -7,7 +7,7 @@ import { ProductCard } from './ProductCard';
 type CategoryKey = keyof typeof categoryMap;
 type PreviewCardData = Pick<
     IProduct,
-    'id' | 'title' | 'price' | 'image' | 'category' | 'description'
+    'title' | 'price' | 'image' | 'category' | 'description'
 > & {
     buttonDisabled: boolean;
     buttonText: string;
@@ -27,15 +27,8 @@ export class ProductCardPreview extends ProductCard<PreviewCardData> {
         this.buttonAddBasket = ensureElement<HTMLButtonElement>('.card__button', this.container);
 
         this.buttonAddBasket.addEventListener('click', () => {
-            const id = this.container.dataset.id;
-            if (!id) throw new Error('У карточки предпросмотра не задан data-id');
-
-            this.events.emit('basket:toggle', { id });
+            this.events.emit('preview:buttonClicked');
         });
-    }
-
-    set id(value: string) {
-        this.container.dataset.id = value;
     }
 
     set category(value: string) {

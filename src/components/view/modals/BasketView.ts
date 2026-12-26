@@ -36,6 +36,6 @@ export class BasketView extends Component<IBasketViewData> {
     }
 
     set disabled(value: boolean) {
-    this.orderButton.disabled = value;
-}
+        this.orderButton.disabled = value;
+    }
 }

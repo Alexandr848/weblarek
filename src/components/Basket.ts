@@ -30,10 +30,6 @@ export class Basket {
     }
 
     clearBasket(): void {
-        if (this.selectedProducts.length === 0) {
-            return;
-        }
-
         this.selectedProducts = [];
         this.emitChanged();
     }
